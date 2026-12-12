@@ -37,6 +37,30 @@ describe("ReexportResolver", () => {
     expect(resolver.findShorterPath(parsed.parsed.namedImports[0])).toBe("./lib");
   });
 
+  it("does not suggest a shorter path that exports a different symbol of the same name", () => {
+    const project = createTempProject({
+      "tsconfig.json": JSON.stringify({ compilerOptions: {} }),
+      "src/app.ts": `import { Thing } from "./lib/deep/internal";`,
+      "src/lib/index.ts": `export { Thing } from "./other";`,
+      "src/lib/other.ts": `export const Thing = 2;`,
+      "src/lib/deep/internal.ts": `export const Thing = 1;`,
+    });
+    projects.push(project);
+
+    const parsed = parseSourceFile(
+      path.join(project, "src/app.ts"),
+      readProjectFile(project, "src/app.ts"),
+    );
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) {
+      return;
+    }
+
+    const resolver = new ReexportResolver(project, { baseUrl: undefined, paths: [] }, undefined);
+
+    expect(resolver.findShorterPath(parsed.parsed.namedImports[0])).toBeUndefined();
+  });
+
   it("supports renamed and default re-exports", () => {
     const project = createTempProject({
       "tsconfig.json": JSON.stringify({ compilerOptions: {} }),
