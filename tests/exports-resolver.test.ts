@@ -70,6 +70,34 @@ describe("ExportsResolver", () => {
     );
   });
 
+  it("skips a preferred condition without a target and uses the next condition", () => {
+    const project = createTempProject({
+      "src/app.ts": "export {};",
+      "node_modules/pkg/package.json": JSON.stringify(
+        {
+          name: "pkg",
+          exports: {
+            ".": {
+              import: {},
+              default: "./dist/index.js",
+            },
+          },
+        },
+        null,
+        2,
+      ),
+      "node_modules/pkg/dist/index.js": "export const Foo = 1;",
+    });
+    projects.push(project);
+
+    const resolver = new ExportsResolver(project);
+    const importer = path.join(project, "src/app.ts");
+
+    expect(resolver.resolvePackageSpecifier(importer, "pkg", false)?.resolvedFilePath).toBe(
+      path.join(project, "node_modules/pkg/dist/index.js"),
+    );
+  });
+
   it("falls back to package roots and private subpaths only when allowed", () => {
     const project = createTempProject({
       "src/app.ts": "export {};",
